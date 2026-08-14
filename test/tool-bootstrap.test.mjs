@@ -73,3 +73,13 @@ test('misconfigured bootstrap catalogs fail loudly', async () => {
     /expected exactly one bootstrap shell/,
   )
 })
+
+test('bootstrapShells alias and explicit promotion disable are configurable', async () => {
+  let listener
+  apply({ on(_event, callback) { listener = callback } }, {
+    bootstrapShells: ['bash', 'pwsh'], commonTools: ['read'], promoteAfterFirstToolCall: false,
+  })
+  const tools = [{ name: 'bash' }, { name: 'read' }, { name: 'write' }]
+  const result = await assemble(listener, [], tools)
+  assert.deepEqual(result.tools.map(tool => tool.name), ['bash', 'read'])
+})

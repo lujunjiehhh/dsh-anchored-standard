@@ -1,3 +1,3 @@
-name: Anchored Standard (experimental)
-description: Bootstrap with shell/read, then expose the full Standard tool catalog after the first durable tool call.
+name: Anchored Orchestrator (experimental)
+description: Minimal shell/read bootstrap with an artifact-backed workerctl compatibility layer over the official workflow and subagent runtime.
 order: 5

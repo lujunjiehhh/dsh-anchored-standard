@@ -10,6 +10,6 @@
   },
   "scripts": {
     "test": "node --test",
-    "check": "node --check preset/tool-bootstrap.mjs && node --test"
+    "check": "node --check preset/tool-bootstrap.mjs && node --check preset/task-packet.mjs && node --check preset/identity-firewall.mjs && node --check preset/anchored-bridge.mjs && node --check preset/drift-monitor.mjs && node --check preset/bin/workerctl.mjs && node --test"
   }
 }

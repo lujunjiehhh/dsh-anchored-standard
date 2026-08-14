@@ -19,12 +19,14 @@ function stringList(value, field) {
 /** Register the per-session bootstrap filter. */
 export function apply(ctx, config) {
   const commonTools = stringList(config.commonTools, 'commonTools')
-  const shellTools = stringList(config.shellTools, 'shellTools')
+  const shellTools = stringList(config.shellTools ?? config.bootstrapShells, 'shellTools')
+  const promoteAfterFirstToolCall = config.promoteAfterFirstToolCall ?? true
+  if (typeof promoteAfterFirstToolCall !== 'boolean') throw new TypeError(`${name}: promoteAfterFirstToolCall must be a boolean`)
 
   ctx.on('system-prompt/assemble', async (_assembly, context, next) => {
     const assembled = await next()
     const agent = context.agent
-    if (agent === undefined || agent.session.events.some(event => event.type === 'tool/call')) {
+    if (agent === undefined || (promoteAfterFirstToolCall && agent.session.events.some(event => event.type === 'tool/call'))) {
       return assembled
     }
 

@@ -2,9 +2,10 @@
 
 [中文说明](./README.zh-CN.md)
 
-An experimental DeepSeek Harness agent preset that bootstraps the first model
-request with a Minimal-aligned prompt and two tools, then exposes the complete
-Standard tool catalog after the first durable tool call.
+An experimental DeepSeek Harness compatibility preset that bootstraps the first
+model request with a Minimal-aligned prompt and two tools, then adds an
+artifact-backed orchestration ABI over the official workflow and subagent
+runtimes after the first durable tool call.
 
 This is a community project. It is not an official DeepSeek preset and is not
 affiliated with or endorsed by DeepSeek.
@@ -24,6 +25,31 @@ Anchored Standard separates initial trajectory selection from later tool use:
 4. Derive the phase from durable session events so resume and reload preserve it.
 
 On Windows the bootstrap catalog is `pwsh/read`; on Linux it is `bash/read`.
+
+The Anchored Orchestrator extension keeps `subagent`, `workflow`, and identity
+fields out of the model tool catalog. The model uses shell to call `workerctl`,
+while the preset translates task files into official `ctx.workflowEngine.start()`
+runs. Workers receive only objective, requirements, context, verification, and
+an artifact output path. Worker and orchestrator state is exchanged through
+`.dsh/anchored/` files, not agent-to-agent chat.
+
+The shell environment exposes `DSH_ANCHORED_ROOT` and
+`DSH_ANCHORED_WORKERCTL`. A portable invocation is:
+
+```sh
+node "$DSH_ANCHORED_WORKERCTL" submit "$DSH_ANCHORED_ROOT/tasks/T001.md"
+node "$DSH_ANCHORED_WORKERCTL" status
+node "$DSH_ANCHORED_WORKERCTL" wait JOB_ID
+node "$DSH_ANCHORED_WORKERCTL" result JOB_ID
+node "$DSH_ANCHORED_WORKERCTL" cancel JOB_ID
+```
+
+`apply PLAN.md` creates task packets and preserves DAG dependencies. Requests
+and state files are idempotent; after a host restart, non-terminal requests are
+re-read and retried up to `maxAttempts`. Cancellation and concurrency remain
+owned by the official workflow worker-thread and jobs services. Drift telemetry
+records hashes, counts, and structured warnings in `audit/`; it does not reset
+or re-bootstrap model context.
 
 ## Results
 
@@ -104,7 +130,20 @@ npm test
   once between the first and second model requests.
 - The preset has the same trust level as shell access. Review its files before
   installation.
-- The plugin performs no network requests and adds no telemetry.
+- The plugin performs no network requests. Drift records stay in the workspace
+  under `.dsh/anchored/audit/`.
+
+## Configuration
+
+Deployment tunables stay in Cordis configuration. Important fields are
+`artifactRoot`, `bootstrapShells`, `commonTools`, `promoteAfterFirstToolCall`,
+`subagentProvider`, `maxAttempts`, `pollIntervalMs`, `drift.warningScore`, and
+`promptTemplateVersion`.
+
+This repository is a Harness compatibility layer. It does not claim to repair
+model out-of-distribution behavior or prove an overfitting explanation. The
+offline fixtures cover packet validation, bridge lifecycle, restart state, and
+drift warnings; real API scores are not a release gate.
 
 ## Official ecosystem guidance
 
